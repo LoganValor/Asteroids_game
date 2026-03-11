@@ -1,7 +1,11 @@
 import pygame
-from constants import SCREEN_WIDTH, SCREEN_HEIGHT
+import sys
+from constants import *
 from player import Player
-from logger import log_state
+from asteroid import Asteroid
+from asteroidfield import AsteroidField
+from logger import log_state, log_event
+
 
 
 def main():
@@ -11,7 +15,16 @@ def main():
     print(f"Screen width: {SCREEN_WIDTH}")
     print(f"Screen height: {SCREEN_HEIGHT}")
 
+    updatable = pygame.sprite.Group()
+    drawable = pygame.sprite.Group()
+    asteroids = pygame.sprite.Group()
+
+    Player.containers = (updatable, drawable)
+    Asteroid.containers = (asteroids, updatable, drawable)
+    AsteroidField.containers = updatable
+
     player = Player(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+    field = AsteroidField()
 
     ## Clock object for fps
     clock = pygame.time.Clock()
@@ -24,12 +37,20 @@ def main():
             if event.type == pygame.QUIT:
                 return
         screen.fill("black")
-        ## Player
-        player.update(dt)
-        player.draw(screen)
+
+        ## groups being called
+        updatable.update(dt)
+        for thing in drawable:
+            thing.draw(screen)
+
+        for stuff in asteroids:
+            if stuff.collides_with(player):
+                log_event("player_hit")
+                print("Game over!")
+                sys.exit()
 
         pygame.display.flip()
-        dt = clock.tick(60) / 1000
+        dt = clock.tick(60) / 1000       ## framerate / tickrate
 
 
 if __name__ == "__main__":
